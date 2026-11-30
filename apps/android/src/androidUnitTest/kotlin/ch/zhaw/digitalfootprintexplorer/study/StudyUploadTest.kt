@@ -10,18 +10,30 @@ class StudyUploadTest {
     private val uploadDay = LocalDate(2026, 12, 29)
 
     @Test
-    fun notDueBeforeTheUploadDay() = assertFalse(StudyUpload.isDue(LocalDate(2026, 12, 28), uploadDay, doneFor = null))
+    fun notDueBeforeTheUploadDay() =
+        assertFalse(StudyUpload.isDue(LocalDate(2026, 12, 28), uploadDay, doneFor = null, dayBeforeStored = true))
 
     @Test
-    fun dueOnTheUploadDay() = assertTrue(StudyUpload.isDue(uploadDay, uploadDay, doneFor = null))
+    fun notDueOnTheUploadDayWhileTheDayBeforeIsMissing() =
+        assertFalse(StudyUpload.isDue(uploadDay, uploadDay, doneFor = null, dayBeforeStored = false))
 
     @Test
-    fun stillDueLaterIfItHasNotWorkedYet() = assertTrue(StudyUpload.isDue(LocalDate(2027, 1, 5), uploadDay, doneFor = null))
+    fun dueOnTheUploadDayOnceTheDayBeforeIsStored() =
+        assertTrue(StudyUpload.isDue(uploadDay, uploadDay, doneFor = null, dayBeforeStored = true))
 
     @Test
-    fun notDueAgainAfterASuccessfulUpload() = assertFalse(StudyUpload.isDue(LocalDate(2026, 12, 30), uploadDay, doneFor = uploadDay))
+    fun fallbackFromTheDayAfterWithoutTheDayBefore() =
+        assertTrue(StudyUpload.isDue(LocalDate(2026, 12, 30), uploadDay, doneFor = null, dayBeforeStored = false))
+
+    @Test
+    fun stillDueLaterIfItHasNotWorkedYet() =
+        assertTrue(StudyUpload.isDue(LocalDate(2027, 1, 5), uploadDay, doneFor = null, dayBeforeStored = true))
+
+    @Test
+    fun notDueAgainAfterASuccessfulUpload() =
+        assertFalse(StudyUpload.isDue(LocalDate(2026, 12, 30), uploadDay, doneFor = uploadDay, dayBeforeStored = true))
 
     @Test
     fun aNewUploadDayInTheConfigStartsANewUpload() =
-        assertTrue(StudyUpload.isDue(LocalDate(2027, 1, 10), LocalDate(2027, 1, 10), doneFor = uploadDay))
+        assertTrue(StudyUpload.isDue(LocalDate(2027, 1, 10), LocalDate(2027, 1, 10), doneFor = uploadDay, dayBeforeStored = true))
 }

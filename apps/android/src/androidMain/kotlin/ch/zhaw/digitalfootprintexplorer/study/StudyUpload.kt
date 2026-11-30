@@ -29,10 +29,13 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import ch.zhaw.digitalfootprintexplorer.DFEApplication
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -50,8 +53,9 @@ class StudyUploadException(message: String, val permanent: Boolean) : IOExceptio
  * Uploads the export ZIP to [StudyConfig.UPLOAD_URL] (`fileupload/upload.php` on main): multipart POST,
  * file in the field `file`, shared secret in the header `X-API-Key`.
  *
- * - Automatically: from `upload_date` in the remote config on, once, as WorkManager job that waits for a
- *   network connection and retries ([StudyUploadWorker]).
+ * - Automatically: on `upload_date` in the remote config, once, as WorkManager job that waits for a
+ *   network connection and retries ([StudyUploadWorker]). Only once the day before `upload_date` is in the
+ *   database, so the upload contains it. Fallback from the day after `upload_date` on: upload without it.
  * - Manually: button in the box "Share Data", as backup. Can be used any number of times.
  */
 object StudyUpload {
@@ -65,23 +69,27 @@ object StudyUpload {
     private const val KEY_AUTO_UPLOAD_DONE_FOR = "auto_upload_done_for"
     private const val MAX_BYTES = 10L * 1024 * 1024
 
-    /** Creates the ZIP, uploads it and deletes it again. Throws [IOException] on failure. */
-    suspend fun uploadNow(context: Context, source: String): Unit = withContext(Dispatchers.IO) {
+    /**
+     * Creates the ZIP, uploads it and deletes it again. Throws [IOException] on failure.
+     * [details] is added to the log line, e.g. why the automatic upload ran.
+     */
+    suspend fun uploadNow(context: Context, source: String, details: String = ""): Unit = withContext(Dispatchers.IO) {
         val code = ParticipantCode.getOrCreate(context)
         val zip = StudyExport.createZip(context, code)
         try {
             val serverName = post(zip)
-            StudyLog.append(context, StudyLog.EVENT_UPLOAD, "source=$source bytes=${zip.length()} server_file=$serverName")
+            StudyLog.append(context, StudyLog.EVENT_UPLOAD, "source=$source bytes=${zip.length()} server_file=$serverName $details".trim())
             val uploadDate = StudyRemoteConfig.uploadDate(context)
             prefs(context).edit(commit = true) {
                 putString(KEY_LAST_UPLOAD_AT, SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
-                // An upload on or after the upload day, also a manual one, is the one the study needs.
-                if (uploadDate != null && isDue(StudyPhase.today(), uploadDate, doneFor = null)) {
+                // An upload under the same rule as the automatic one, also a manual one, is the one the study needs.
+                // A manual upload on the upload day before the day before is stored is not, the automatic one still runs.
+                if (uploadDate != null && isDue(StudyPhase.today(), uploadDate, doneFor = null, dayBeforeStored(context, uploadDate))) {
                     putString(KEY_AUTO_UPLOAD_DONE_FOR, uploadDate.toString())
                 }
             }
         } catch (e: IOException) {
-            StudyLog.append(context, StudyLog.EVENT_UPLOAD_FAILED, "source=$source reason=${e.message}")
+            StudyLog.append(context, StudyLog.EVENT_UPLOAD_FAILED, "source=$source reason=${e.message} $details".trim())
             throw e
         } finally {
             zip.delete()
@@ -92,13 +100,12 @@ object StudyUpload {
     fun lastUploadAt(context: Context): String? = prefs(context).getString(KEY_LAST_UPLOAD_AT, null)
 
     /**
-     * Starts the automatic upload if the upload day has come and there was no upload for it yet.
-     * Called by the daily check and on every app open, after the remote config was refreshed.
+     * Starts the automatic upload if it is due ([isDue]). Called by the daily check (00:30), on every app open
+     * after the remote config was refreshed, and right after the nightly worker stored a day. On the upload day
+     * the daily check comes before the worker (03:00), so the call after the worker is the one that starts it.
      */
     fun scheduleIfDue(context: Context) {
-        val uploadDate = StudyRemoteConfig.uploadDate(context) ?: return
-        val doneFor = prefs(context).getString(KEY_AUTO_UPLOAD_DONE_FOR, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        if (!isDue(StudyPhase.today(), uploadDate, doneFor)) return
+        if (dueReason(context) == null) return
         val request = OneTimeWorkRequestBuilder<StudyUploadWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
@@ -108,9 +115,33 @@ object StudyUpload {
             .enqueueUniqueWork(StudyConfig.UPLOAD_WORK_NAME, ExistingWorkPolicy.KEEP, request)
     }
 
-    /** Due from [uploadDate] on, unless an upload for this upload day already succeeded. A new date in the config starts a new upload. */
-    internal fun isDue(today: LocalDate, uploadDate: LocalDate, doneFor: LocalDate?): Boolean =
-        today >= uploadDate && doneFor != uploadDate
+    /**
+     * Why the automatic upload is due now: "day_before_stored" or "fallback", null if it is not due.
+     * Checked again when the job runs, a manual upload meanwhile may have done it.
+     */
+    internal fun dueReason(context: Context): String? {
+        val uploadDate = StudyRemoteConfig.uploadDate(context) ?: return null
+        val today = StudyPhase.today()
+        if (today < uploadDate) return null
+        val stored = dayBeforeStored(context, uploadDate)
+        if (!isDue(today, uploadDate, doneFor(context), stored)) return null
+        return if (stored) "day_before_stored" else "fallback"
+    }
+
+    /**
+     * Due on [uploadDate] once the day before it is stored, so the upload contains it. Fallback from the day
+     * after [uploadDate] on: due without it (phone off that night, calculation failed), so no data is lost.
+     * Never again after an upload for this upload day succeeded. A new date in the config starts a new upload.
+     */
+    internal fun isDue(today: LocalDate, uploadDate: LocalDate, doneFor: LocalDate?, dayBeforeStored: Boolean): Boolean =
+        doneFor != uploadDate && (today > uploadDate || (today == uploadDate && dayBeforeStored))
+
+    private fun dayBeforeStored(context: Context, uploadDate: LocalDate): Boolean =
+        (context.applicationContext as DFEApplication).gardenStateCalculator
+            .isDailyFootprintCalculated(uploadDate.minus(DatePeriod(days = 1)))
+
+    private fun doneFor(context: Context): LocalDate? =
+        prefs(context).getString(KEY_AUTO_UPLOAD_DONE_FOR, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     private fun post(zip: File): String {
         if (StudyConfig.UPLOAD_URL.isBlank()) throw StudyUploadException("no upload URL in this build", permanent = true)
@@ -160,7 +191,8 @@ class StudyUploadWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = try {
-        StudyUpload.uploadNow(appContext, StudyUpload.SOURCE_AUTO)
+        val reason = StudyUpload.dueReason(appContext)
+        if (reason != null) StudyUpload.uploadNow(appContext, StudyUpload.SOURCE_AUTO, details = "reason=$reason")
         Result.success()
     } catch (e: CancellationException) {
         throw e

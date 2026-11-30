@@ -93,9 +93,11 @@ object Study {
             }
             .toMap()
 
-    /** DailyFootprintWorker, after a day was stored. Logs only, the calculation itself is untouched. */
+    /** DailyFootprintWorker, after a day was stored. Logs and starts a due upload, the calculation itself is untouched. */
     fun onCalculationStored(context: Context, day: String, calculatedAt: String, trigger: String) {
         StudyLog.append(context, StudyLog.EVENT_CALCULATION, "day=$day calculated_at=$calculatedAt trigger=$trigger")
+        // On the upload day this is the moment the day before is in the database.
+        StudyUpload.scheduleIfDue(context)
     }
 
     /**

@@ -57,9 +57,9 @@ upload_date: 2026-12-29 # ab diesem Tag lädt die App die Daten einmal selbst ho
 
 ### Upload
 
-- Geprüft, ob `upload_date` erreicht ist, wird bei jedem Öffnen der App (nach dem Laden der Config) und im täglichen Check um 0:30.
-- Automatisch: Ab `upload_date` plant die App einen WorkManager-Auftrag `study_upload`. Er wartet auf Netz und wiederholt bei Netz- und Serverfehlern (exponentiell ab 30 min). Bei 401/413/415 bricht er ab. Nach einem erfolgreichen Upload für dieses Datum passiert nichts mehr. Ein neues `upload_date` startet einen neuen Upload.
-- Manuell: Button in der Box "Share Data", beliebig oft. Ein manueller Upload am oder nach `upload_date` zählt auch als erledigt.
+- Geprüft wird bei jedem Öffnen der App (nach dem Laden der Config), im täglichen Check um 0:30 und direkt nachdem der nächtliche Worker einen Tag gespeichert hat.
+- Automatisch: Am `upload_date` lädt die App hoch, sobald der Tag davor in der Datenbank steht. Vorher wird kein ZIP erstellt. Im Normalfall ist das direkt nach dem nächtlichen Worker (3:00), der Check um 0:30 ist dafür noch zu früh. Fallback: Kommt der Tag davor am `upload_date` nicht in die Datenbank (Handy in der Nacht aus, Berechnung gescheitert), lädt die App ab dem Tag danach ohne ihn hoch. Im Log steht `reason=day_before_stored` bzw. `reason=fallback`. Hochgeladen wird über den WorkManager-Auftrag `study_upload`. Er wartet auf Netz und wiederholt bei Netz- und Serverfehlern (exponentiell ab 30 min). Bei 401/413/415 bricht er ab. Nach einem erfolgreichen Upload für dieses Datum passiert nichts mehr. Ein neues `upload_date` startet einen neuen Upload.
+- Manuell: Button in der Box "Share Data", beliebig oft. Ein manueller Upload zählt nach derselben Regel als erledigt: am `upload_date` erst, wenn der Tag davor gespeichert ist, danach immer.
 - Jeder Versuch steht als `UPLOAD` bzw. `UPLOAD_FAILED` im Studien-Log. Das ZIP wird nach dem Versuch gelöscht.
 - Wiederholte Studie: Gesperrt wird nur ein Upload für dasselbe `upload_date`. Mit einem neuen `upload_date` lädt dieselbe Installation wieder hoch. Code und Studien-Log bleiben dabei auf dem Gerät erhalten, das neue ZIP enthält also auch die Daten der ersten Studie und denselben Code. Nach einer Neuinstallation gibt es einen neuen Code und ein leeres Log.
 - Der Server gibt jeder Datei einen eigenen Zufallsnamen. Wer mehrfach hochlädt, hat mehrere ZIPs; der Code steht in den Dateinamen im ZIP, für die Auswertung zählt das neueste.

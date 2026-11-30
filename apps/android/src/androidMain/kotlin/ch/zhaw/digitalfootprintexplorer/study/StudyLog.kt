@@ -36,7 +36,7 @@ import java.util.Locale
  *  - CALCULATION       the worker stored a day (day, calculated_at, trigger=periodic|app_open)
  *  - CONFIG            remote config loaded the first time or changed (survey, upload_date)
  *  - CODE_CREATED      the participant code was generated
- *  - UPLOAD            the export was uploaded (source=auto|manual, server_file)
+ *  - UPLOAD            the export was uploaded (source=auto|manual, server_file; auto also reason=day_before_stored|fallback)
  *  - UPLOAD_FAILED     an upload attempt failed (source, reason)
  *  - WORKER_*          copy of every line of the worker debug log, e.g. WORKER_RUN_START, WORKER_RUN_SKIPPED,
  *                      WORKER_RUN_STOPPED, WORKER_RUN_FAILED, WORKER_RUN_DONE, WORKER_NEXT_RUN_PINNED,

@@ -41,6 +41,7 @@ xcodebuild -project "$ios_dir/iosApp.xcodeproj" -scheme iosApp-ScreenTime -confi
   -only-testing:iosAppTests \
   -only-testing:iosAppUITests/LanguageUITests \
   -only-testing:iosAppUITests/AutomaticOnboardingUITests/testReportOnlyAccessOffersHelpWithoutSavingSetup \
+  -only-testing:iosAppUITests/AutomaticOnboardingUITests/testReportOnlyGuidanceRemainsReadableInSwissGermanAtLargestText \
   -only-testing:iosAppUITests/SettingsLayoutUITests/testConnectionDetailsShowOnlyUserFacingInformation \
   -only-testing:iosAppUITests/SettingsLayoutUITests/testConnectionDetailsRemainReadableAtLargestText \
   -skip-testing:iosAppTests/LiveScreenTimeImportTests \

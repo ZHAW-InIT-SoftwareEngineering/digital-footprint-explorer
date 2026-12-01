@@ -150,9 +150,8 @@ final class AutomaticSetupTests: XCTestCase {
         XCTAssertTrue(ScreenTimeService(defaults: defaults).hasSavedAutomaticSetup(store: reopen(store)))
     }
 
-    // [08] Losing Apple's permission changes the connection, but it should not erase the person's
-    // setup history.
-    @MainActor func testRevokedPermissionDoesNotEraseSavedAllActivitySetup() async throws {
+    // [08] An unresolved or denied permission stops imports without erasing the person's setup.
+    @MainActor func testUnresolvedOrDeniedPermissionKeepsSavedAllActivitySetup() async throws {
         let store = store()
         try store.saveAutomaticProfile(inputs(), now: first)
         let defaults = try isolatedScreenTimeDefaults()
@@ -161,17 +160,22 @@ final class AutomaticSetupTests: XCTestCase {
         defaults.set("2026-10-07", forKey: "dfe.screenTime.allActivityStartDay.v1")
         let service = ScreenTimeService(defaults: defaults)
         let saved = store.archive
-        let revoked = ScreenTimeAuthorizationDecision.state(permission: .notDetermined,
-            previouslyAuthorized: true, supportsDataAccess: true, enabled: true)
+        let decisions: [(ScreenTimePermission, ScreenTimeState)] = [
+            (.notDetermined, .notRequested), (.denied, .revoked)
+        ]
+        for (permission, expectedState) in decisions {
+            let state = ScreenTimeAuthorizationDecision.state(permission: permission,
+                previouslyAuthorized: true, supportsDataAccess: true, enabled: true)
 
-        // [09] Permission loss changes connection status, without silently clearing consent history.
-        XCTAssertEqual(revoked, .revoked)
-        XCTAssertFalse(service.hasSavedAutomaticSetup(store: store) && revoked.canImport)
-        XCTAssertTrue(service.hasSavedAutomaticSetup(store: store))
-        XCTAssertEqual(store.archive, saved)
-        XCTAssertEqual(defaults.string(forKey: "dfe.screenTime.allActivityStartDay.v1"), "2026-10-07")
-        XCTAssertEqual(defaults.string(forKey: "dfe.screenTime.activityScope.v1"),
-                       ScreenTimeActivityScope.allAuthorizedApps.rawValue)
+            // [09] Only a definite denial indicates removal; neither state changes consent history.
+            XCTAssertEqual(state, expectedState)
+            XCTAssertFalse(service.hasSavedAutomaticSetup(store: store) && state.canImport)
+            XCTAssertTrue(service.hasSavedAutomaticSetup(store: store))
+            XCTAssertEqual(store.archive, saved)
+            XCTAssertEqual(defaults.string(forKey: "dfe.screenTime.allActivityStartDay.v1"), "2026-10-07")
+            XCTAssertEqual(defaults.string(forKey: "dfe.screenTime.activityScope.v1"),
+                           ScreenTimeActivityScope.allAuthorizedApps.rawValue)
+        }
     }
 
     #if DEBUG

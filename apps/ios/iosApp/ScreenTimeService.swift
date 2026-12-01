@@ -72,6 +72,7 @@ enum ScreenTimePermission: Equatable {
 
 enum ScreenTimeState: Equatable {
     case unavailable, notRequested, denied, reportOnly, dataAccess, revoked
+    static let appStoreAccessConditions = "Expanded access for App Store downloads requires an iPhone physically in the EU and an Apple Account set to an EU country or region. Switzerland is not included."
     var canImport: Bool { self == .dataAccess }
     var title: String {
         switch self {
@@ -88,7 +89,7 @@ enum ScreenTimeState: Equatable {
         case .unavailable: "Automatic import is unavailable in this build. Saved days remain readable."
         case .notRequested: "Allow Screen Time to start automatic daily estimates. New days stay pending until access and complete data are available."
         case .denied: "Screen Time was not approved on this device. New automatic days stay pending."
-        case .reportOnly: "Apple granted access to Screen Time reports only. DFE needs expanded access to import app usage and start automatic estimates. You can still view any saved estimates."
+        case .reportOnly: "Apple allowed reports, but not the app usage DFE needs for new estimates. Any saved estimates stay available."
         case .dataAccess: "Screen Time can supply app usage time from this device after you enable automatic input. Data use, brightness and background activity still use model assumptions."
         case .revoked: "Screen Time access has been removed. Your saved results remain available. You can reconnect Screen Time to resume automatic input."
         }
@@ -101,7 +102,9 @@ struct ScreenTimeAuthorizationDecision {
         // [06] The build must support importing, and Apple must also allow data access on this device.
         guard enabled else { return .unavailable }
         switch permission {
-        case .notDetermined: return previouslyAuthorized ? .revoked : .notRequested
+        // Apple also publishes this value before resolving authorization at launch.
+        // A previous approval is not evidence that permission has been removed.
+        case .notDetermined: return .notRequested
         case .denied: return previouslyAuthorized ? .revoked : .denied
         case .approved: return .reportOnly
         case .approvedWithDataAccess: return supportsDataAccess ? .dataAccess : .reportOnly
@@ -147,6 +150,30 @@ struct ScreenTimeIdentityMapping {
 /// [11] One unavailable old day should not block a later usable day.
 /// Lost access, conflicting choices or damaged history stop the whole update.
 struct ScreenTimeImportPolicy {
+    // A failed data query can reveal lost or unavailable access before Apple's
+    // published authorization changes. Keep that result separate from permission.
+    static func failure(after error: Error, canImport: Bool) -> ScreenTimeDayImportFailure {
+        guard canImport else { return .noAccess }
+        if case ScreenTimeImportError.permissionRequired = error { return .noAccess }
+        #if SCREEN_TIME_ENABLED
+        if #available(iOS 26.4, *) {
+            if let activityError = error as? DeviceActivityData.Error {
+                switch activityError {
+                case .unauthorized, .unavailable: return .noAccess
+                default: break
+                }
+            }
+            if let familyError = error as? FamilyControlsError {
+                switch familyError {
+                case .unauthorized, .unavailable: return .noAccess
+                default: break
+                }
+            }
+        }
+        #endif
+        return shouldContinue(after: error) ? .pending : .error
+    }
+
     static func shouldContinue(after error: Error) -> Bool {
         #if SCREEN_TIME_ENABLED
         if #available(iOS 26.4, *), let activityError = error as? DeviceActivityData.Error {
@@ -1113,9 +1140,9 @@ final class ScreenTimeService: ObservableObject {
                 return ScreenTimeDayImportReceipt(day: usage.day, created: wasMissing)
             }, onError: { [self] error in
                 guard revision == selectionRevision else { return .error }
+                refreshAuthorization()
                 lastError = error.localizedDescription
-                if ScreenTimeImportPolicy.shouldContinue(after: error) { return .pending }
-                return state.canImport ? .error : .noAccess
+                return ScreenTimeImportPolicy.failure(after: error, canImport: state.canImport)
             })
         // [55] Check the time zone again even if the last day was unavailable; an old-zone result must not look current.
         guard revision == selectionRevision else { throw CancellationError() }

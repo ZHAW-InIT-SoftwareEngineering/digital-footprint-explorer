@@ -78,11 +78,38 @@ struct AutomaticOnboardingView: View {
             } }
             .alert("Could not start automatic input", isPresented: Binding(
                 get: { error != nil }, set: { if !$0 { error = nil } }
-            )) { Button("OK") { error = nil } } message: { Text(appLanguage.text(error ?? "")) }
+            )) { Button("OK") { error = nil } } message: { Text(appLanguage.screenTimeMessage(error ?? "")) }
         }
     }
 
     private var limitedAccessAction: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: 20) {
+                    Text(appLanguage.text(ScreenTimeState.reportOnly.title))
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("automatic.limitedAccessTitle")
+                    Text(appLanguage.text(ScreenTimeState.reportOnly.explanation))
+                        .accessibilityIdentifier("automatic.limitedAccessExplanation")
+                    Text(appLanguage.text(ScreenTimeState.appStoreAccessConditions))
+                        .font(.subheadline)
+                        .accessibilityIdentifier("automatic.accessConditions")
+                    limitedAccessHelp
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(24)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: geometry.size.height)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("automatic.limitedAccess")
+    }
+
+    private var limitedAccessHelp: some View {
         Link(destination: ReleaseLinks.support ?? DeviceHelpLinks.screenTime(language: appLanguage)) {
             Text("Get Screen Time help")
                 .font(.headline)
@@ -93,10 +120,6 @@ struct AutomaticOnboardingView: View {
         .modifier(TodayActionStyle()).controlSize(.large)
         .accessibilityIdentifier("automatic.support")
         .frame(maxWidth: 320)
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("automatic.limitedAccess")
     }
 
     private var setupContent: some View {
@@ -117,6 +140,8 @@ struct AutomaticOnboardingView: View {
                         .accessibilityIdentifier("automatic.estimateScope")
                     Text("Your first estimate waits for a completed day and usable activity from Apple. Until then, your garden will wait with you.")
                         .accessibilityIdentifier("automatic.firstCompletedDay")
+                    Text(appLanguage.text(ScreenTimeState.appStoreAccessConditions))
+                        .accessibilityIdentifier("automatic.accessConditions")
                 }.font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 NavigationLink { PrivacyPolicyView(publicURL: ReleaseLinks.privacyPolicy) } label: {
                     Label("Read the privacy policy", systemImage: "hand.raised")
@@ -179,7 +204,13 @@ struct AutomaticOnboardingView: View {
         error = nil
         if Self.isControlledPreview { previewConnected = true }
         else if !service.state.canImport { await service.requestAuthorization() }
-        guard !Task.isCancelled, hasDataAccess else { return }
+        guard !Task.isCancelled else { return }
+        guard hasDataAccess else {
+            // Keep a failed Apple request visible in the sheet where it happened.
+            // A successful report-only response is explained by the limited-access view.
+            error = service.lastError
+            return
+        }
         do {
             if Self.isControlledPreview {
                 #if DEBUG

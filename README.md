@@ -75,7 +75,6 @@ The script tests the shared Kotlin model, the iOS app and the language selector 
 │   ├── privacy-policy.html           # iOS privacy page
 │   ├── privacy-policy.md             # Markdown copy of the iOS policy
 │   ├── ios-pages.css                 # Shared website styles
-│   ├── ios-pages.js                  # Website scroll effects
 │   ├── style.css                     # Base website styles
 │   └── privacy-policy-content.json   # Structured copy of the iOS policy
 ├── report/backups/                   # Earlier project report backups

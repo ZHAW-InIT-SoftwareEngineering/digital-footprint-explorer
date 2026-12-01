@@ -198,11 +198,14 @@ final class AutomaticOnboardingUITests: XCTestCase {
         XCTAssertLessThanOrEqual(support.frame.width, 320)
         let window = app.windows.firstMatch.frame
         XCTAssertEqual(support.frame.midX, window.midX, accuracy: 2)
-        XCTAssertEqual(support.frame.midY, (setup.frame.maxY + window.maxY) / 2, accuracy: 36)
-        XCTAssertFalse(app.staticTexts["Report access only"].exists)
+        XCTAssertEqual(app.staticTexts["automatic.limitedAccessTitle"].label, "Report access only")
+        XCTAssertTrue(app.staticTexts["automatic.limitedAccessExplanation"].label.contains("Any saved estimates stay available"))
+        XCTAssertTrue(app.staticTexts["automatic.accessConditions"].label.contains("Switzerland is not included"))
+        XCTAssertLessThan(app.staticTexts["automatic.accessConditions"].frame.maxY, support.frame.minY)
+        XCTAssertGreaterThan(app.staticTexts["automatic.limitedAccessTitle"].frame.minY, setup.frame.maxY)
         XCTAssertFalse(app.buttons["automatic.connect"].exists)
         XCTAssertFalse(app.buttons["automatic.start"].exists)
-        AutomaticUITestSupport.capture("Centred Screen Time help with limited access")
+        AutomaticUITestSupport.capture("Screen Time outcome and App Store conditions")
 
         setup.buttons["Done"].tap()
         XCTAssertEqual(AutomaticUITestSupport.reachSettings("screen-time.status", in: app).label,
@@ -227,6 +230,46 @@ final class AutomaticOnboardingUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["footprint.total"].exists)
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["history.empty"].waitForExistence(timeout: 8))
+    }
+
+    func testReportOnlyGuidanceRemainsReadableInSwissGermanAtLargestText() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-reset-ui-state", "-ui-reset-appearance",
+                               "-ui-automatic-preview", "-ui-report-only-preview", "-ui-extra-large-text",
+                               "-AppleLanguages", "(de-CH)", "-AppleLocale", "de_CH"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Einstellungen"].waitForExistence(timeout: 8))
+        app.tabBars.buttons["Einstellungen"].tap()
+        let settingsForm = AutomaticUITestSupport.element("settings.form", in: app)
+        func settingsElement(_ identifier: String) -> XCUIElement {
+            let element = AutomaticUITestSupport.element(identifier, in: settingsForm)
+            AutomaticUITestSupport.reach(element, in: app, inside: settingsForm,
+                                         below: app.navigationBars["Einstellungen"], verticalMargin: 16)
+            return element
+        }
+        let status = settingsElement("screen-time.status")
+        XCTAssertEqual(status.label, "Nur Zugriff auf Berichte")
+        let conditions = settingsElement("screen-time.accessConditions")
+        XCTAssertTrue(conditions.label.contains("Die Schweiz gehört nicht dazu"))
+        settingsElement("settings.automaticSetup").tap()
+        let setup = app.navigationBars["Automatische Einrichtung"]
+        XCTAssertTrue(setup.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.staticTexts["automatic.limitedAccessTitle"].label, "Nur Zugriff auf Berichte")
+        let explanation = app.staticTexts["automatic.limitedAccessExplanation"]
+        XCTAssertTrue(explanation.label.contains("Gespeicherte Schätzungen"))
+        let support = AutomaticUITestSupport.element("automatic.support", in: app)
+        AutomaticUITestSupport.reach(support, in: app)
+        XCTAssertEqual(support.label, "Hilfe zur Bildschirmzeit")
+        XCTAssertTrue(support.isHittable)
+        XCTAssertGreaterThanOrEqual(support.frame.height, 44)
+        XCTAssertFalse(app.buttons["automatic.connect"].exists)
+        XCTAssertFalse(app.buttons["automatic.start"].exists)
+        try app.performAccessibilityAudit(for: [.textClipped, .hitRegion])
+        AutomaticUITestSupport.capture("Swiss German limited access at largest text")
+        setup.buttons["Fertig"].tap()
+        app.tabBars.buttons["Heute"].tap()
+        XCTAssertTrue(app.buttons["onboarding.automatic"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["footprint.total"].exists)
     }
 
     private func assertSetupExplanation(in app: XCUIApplication) {

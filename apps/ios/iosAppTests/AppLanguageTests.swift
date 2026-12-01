@@ -40,6 +40,14 @@ final class AppLanguageTests: XCTestCase {
         }
     }
 
+    func testConnectionFailureKeepsSystemDetailsWhenTranslated() {
+        let systemDetails = "System detail (42)."
+        let message = "Screen Time could not be connected. \(systemDetails)"
+        XCTAssertEqual(AppLanguage.english.screenTimeMessage(message), message)
+        XCTAssertEqual(AppLanguage.swissGerman.screenTimeMessage(message),
+                       "Die Bildschirmzeit konnte nicht verbunden werden. \(systemDetails)")
+    }
+
     // [02] Changing wording has to keep the same date, ID and Today action.
     func testPendingReminderLanguageChangesWithoutReschedulingItsDate() throws {
         // [03] The second reminder is outside the brief delivery window, even if the test runs at 08:00.

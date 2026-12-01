@@ -107,7 +107,7 @@ The diagrams show how the shared model fits into the original Android app. GitHu
 
 Android uses Usage Access and the device statistics Android provides. On iPhone, Screen Time can supply app activity for a completed day after the user gives permission. The model uses assumptions for inputs such as iPhone data traffic, brightness and Bluetooth use. Both apps report their results as estimates in CO₂e.
 
-The iPhone keeps results on the device. Users can share the latest saved garden summary with a paired Apple Watch. iOS controls when background work and widgets can update. Expanded Screen Time access for Swiss App Store users still needs confirmation. [iPhone support](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/support-ios.html) · [iOS privacy policy](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/privacy-policy.html)
+The iPhone keeps results on the device. Users can share the latest saved garden summary with a paired Apple Watch. iOS controls when background work and widgets can update. Automatic imports need Apple's expanded Screen Time access. For App Store customers, Apple requires an iPhone physically in the EU and an EU-region Apple Account. Switzerland is outside the EU, so the documented conditions do not allow this access there. App Review approval does not remove those conditions. [iPhone support](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/support-ios.html#limited-access) · [Apple's access requirements](https://developer.apple.com/documentation/familycontrols/authorizationstatus/approvedwithdataaccess) · [iOS privacy policy](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/privacy-policy.html)
 
 ## Contributing
 

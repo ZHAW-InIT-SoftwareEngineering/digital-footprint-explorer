@@ -352,7 +352,10 @@ fun App() {
                                 Spacer(modifier = Modifier.height(Spacing.gutter))
 
                                 // STUDY: STABLE in survey mode
-                                GardenStateCard(Study.displayedGardenState(gardenState, studyBaseline))
+                                GardenStateCard(
+                                    Study.displayedGardenState(gardenState, studyBaseline),
+                                    showLegend = !studyBaseline
+                                )
                             }
                         }
 

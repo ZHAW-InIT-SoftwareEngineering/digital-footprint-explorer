@@ -17,6 +17,8 @@
 
 package ch.zhaw.digitalfootprintexplorer.ui.component
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +26,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -39,25 +49,32 @@ import androidx.compose.ui.unit.dp
 import ch.zhaw.digitalfootprintexplorer.R
 import ch.zhaw.digitalfootprintexplorer.model.GardenState
 
-@Composable
-fun GardenStateCard(state: GardenState?) {
-    val imageRes = when (state) {
-        GardenState.FLOURISHING -> R.drawable.garden_state_1_flourishing
-        GardenState.GROWING -> R.drawable.garden_state_2_growing
-        GardenState.STABLE -> R.drawable.garden_state_3_stable
-        GardenState.WILTING -> R.drawable.garden_state_4_wilting
-        GardenState.WITHERED -> R.drawable.garden_state_5_withered
-        null -> R.drawable.garden_state_3_stable
-    }
+@DrawableRes
+internal fun GardenState.imageRes(): Int = when (this) {
+    GardenState.FLOURISHING -> R.drawable.garden_state_1_flourishing
+    GardenState.GROWING -> R.drawable.garden_state_2_growing
+    GardenState.STABLE -> R.drawable.garden_state_3_stable
+    GardenState.WILTING -> R.drawable.garden_state_4_wilting
+    GardenState.WITHERED -> R.drawable.garden_state_5_withered
+}
 
-    val statusText = when (state) {
-        GardenState.FLOURISHING -> stringResource(R.string.garden_state_flourishing)
-        GardenState.GROWING -> stringResource(R.string.garden_state_growing)
-        GardenState.STABLE -> stringResource(R.string.garden_state_stable)
-        GardenState.WILTING -> stringResource(R.string.garden_state_wilting)
-        GardenState.WITHERED -> stringResource(R.string.garden_state_withered)
-        null -> stringResource(R.string.garden_state_unknown)
-    }
+@StringRes
+internal fun GardenState.labelRes(): Int = when (this) {
+    GardenState.FLOURISHING -> R.string.garden_state_flourishing
+    GardenState.GROWING -> R.string.garden_state_growing
+    GardenState.STABLE -> R.string.garden_state_stable
+    GardenState.WILTING -> R.string.garden_state_wilting
+    GardenState.WITHERED -> R.string.garden_state_withered
+}
+
+/**
+ * @param showLegend shows the info button that opens [GardenLegendSheet].
+ */
+@Composable
+fun GardenStateCard(state: GardenState?, showLegend: Boolean = true) {
+    val imageRes = state?.imageRes() ?: R.drawable.garden_state_3_stable
+    val statusText = stringResource(state?.labelRes() ?: R.string.garden_state_unknown)
+    var legendOpen by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -67,42 +84,66 @@ fun GardenStateCard(state: GardenState?) {
         ),
         shape = MaterialTheme.shapes.medium
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
                 modifier = Modifier
-                    .size(200.dp)
-                    .padding(bottom = 20.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(imageRes),
-                    contentDescription = statusText,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    alpha = if (state == null) 0.3f else 1.0f
+                Box(
+                    modifier = Modifier
+                        .size(200.dp)
+                        .padding(bottom = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(imageRes),
+                        contentDescription = statusText,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                        alpha = if (state == null) 0.3f else 1.0f
+                    )
+                }
+
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
+
+                if (state != null) {
+                    Text(
+                        text = stringResource(R.string.your_digital_garden),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
 
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            if (state != null) {
-                Text(
-                    text = stringResource(R.string.your_digital_garden),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+            if (showLegend) {
+                IconButton(
+                    onClick = { legendOpen = true },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = stringResource(R.string.garden_legend_open),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
+    }
+
+    if (showLegend && legendOpen) {
+        GardenLegendSheet(
+            current = state,
+            onDismiss = { legendOpen = false }
+        )
     }
 }

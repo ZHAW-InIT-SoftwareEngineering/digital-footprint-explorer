@@ -174,11 +174,11 @@ class GardenStateCalculator(private val database: DFEDatabase) {
     private fun fromDeviation(today: Double, baseline: Double): GardenState {
         val percentage = (today - baseline) / baseline
         return when {
-            percentage <= -0.30 -> GardenState.FLOURISHING
-            percentage <= -0.10 -> GardenState.GROWING
-            percentage <   0.10 -> GardenState.STABLE
-            percentage <=  0.40 -> GardenState.WILTING
-            else                -> GardenState.WITHERED
+            percentage <= GardenState.FLOURISHING_MAX -> GardenState.FLOURISHING
+            percentage <= GardenState.GROWING_MAX     -> GardenState.GROWING
+            percentage <  GardenState.STABLE_BELOW    -> GardenState.STABLE
+            percentage <= GardenState.WILTING_MAX     -> GardenState.WILTING
+            else                                      -> GardenState.WITHERED
         }
     }
 

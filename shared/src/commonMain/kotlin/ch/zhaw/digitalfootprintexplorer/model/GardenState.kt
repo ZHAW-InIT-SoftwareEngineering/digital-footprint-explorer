@@ -22,5 +22,17 @@ enum class GardenState {
     GROWING,
     STABLE,
     WILTING,
-    WITHERED
+    WITHERED;
+
+    companion object {
+        // Bounds on the deviation (today - baseline) / baseline, used by the calculator and the legend.
+        /** FLOURISHING at or below this. */
+        const val FLOURISHING_MAX = -0.30
+        /** GROWING at or below this. */
+        const val GROWING_MAX = -0.10
+        /** STABLE below this. */
+        const val STABLE_BELOW = 0.10
+        /** WILTING at or below this, WITHERED above. */
+        const val WILTING_MAX = 0.40
+    }
 }

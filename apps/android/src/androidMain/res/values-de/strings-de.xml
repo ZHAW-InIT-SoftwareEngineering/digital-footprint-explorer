@@ -50,6 +50,16 @@
     <string name="garden_state_wilting">Welkend</string>
     <string name="garden_state_withered">Verdorrt</string>
     <string name="garden_state_unknown">Noch keine Auswertung. Dein Garten wächst über Nacht.</string>
+    <string name="garden_legend_open">Gartenzustände erklären</string>
+    <string name="garden_legend_title">Die Zustände deines Gartens</string>
+    <string name="garden_legend_intro">Dein Garten vergleicht deinen digitalen Fussabdruck vom Vortag mit deinem Durchschnitt der letzten 7 Tage. Er wird einmal pro Nacht neu berechnet.</string>
+    <string name="garden_legend_range_flourishing">Mindestens %1$d\u00A0%% unter deinem Durchschnitt</string>
+    <string name="garden_legend_range_growing">%1$d–%2$d\u00A0%% unter deinem Durchschnitt</string>
+    <string name="garden_legend_range_stable">Etwa wie dein Durchschnitt (±%1$d\u00A0%%)</string>
+    <string name="garden_legend_range_wilting">%1$d–%2$d\u00A0%% über deinem Durchschnitt</string>
+    <string name="garden_legend_range_withered">Mehr als %1$d\u00A0%% über deinem Durchschnitt</string>
+    <string name="garden_legend_current">Aktuell</string>
+    <string name="garden_legend_close">Schliessen</string>
     <string name="notification_title">Tägliche Verbrauchsbenachrichtigung</string>
     <string name="notification_state_flourishing">Dein Garten blüht auf. Dein digitaler Fussabdruck lag deutlich unter deinem Durchschnitt – weiter so.</string>
     <string name="notification_state_growing">Dein Garten wächst. Dein digitaler Fussabdruck hat sich verbessert – bleib dran.</string>

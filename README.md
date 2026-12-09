@@ -4,7 +4,7 @@ Digital Footprint Explorer (DFE) is a research app from the Zurich University of
 
 | Android | iPhone |
 | --- | --- |
-| Available on [Google Play](https://play.google.com/store/apps/details?id=ch.zhaw.digitalfootprintexplorer). Includes a garden, daily statistics and a Home Screen widget. | In testing. Includes Today, History, small and medium Home Screen widgets, optional morning reminders and an optional Apple Watch companion. Choose English or Swiss Standard German in Settings. |
+| Available on [Google Play](https://play.google.com/store/apps/details?id=ch.zhaw.digitalfootprintexplorer). Includes a garden, daily statistics and a Home Screen widget. | Version 1.0 (9) was released on the [App Store](https://apps.apple.com/app/id6822352030) on 1 December 2026. It includes Today, History, Home Screen widgets, optional morning reminders and an Apple Watch companion, in English and Swiss Standard German. Automatic estimates require both an iPhone physically in the EU and an Apple Account with an EU billing country. Swiss accounts are outside Apple's published conditions. |
 | [Android setup and tests](apps/android/README.md) | [iOS and watchOS setup and tests](apps/ios/README.md) |
 
 ## Build and test
@@ -75,7 +75,6 @@ The script tests the shared Kotlin model, the iOS app and the language selector 
 │   ├── privacy-policy.html           # iOS privacy page
 │   ├── privacy-policy.md             # Markdown copy of the iOS policy
 │   ├── ios-pages.css                 # Shared website styles
-│   ├── ios-pages.js                  # Website scroll effects
 │   ├── style.css                     # Base website styles
 │   └── privacy-policy-content.json   # Structured copy of the iOS policy
 ├── report/backups/                   # Earlier project report backups
@@ -107,7 +106,7 @@ The diagrams show how the shared model fits into the original Android app. GitHu
 
 Android uses Usage Access and the device statistics Android provides. On iPhone, Screen Time can supply app activity for a completed day after the user gives permission. The model uses assumptions for inputs such as iPhone data traffic, brightness and Bluetooth use. Both apps report their results as estimates in CO₂e.
 
-The iPhone keeps results on the device. Users can share the latest saved garden summary with a paired Apple Watch. iOS controls when background work and widgets can update. Expanded Screen Time access for Swiss App Store users still needs confirmation. [iPhone support](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/support-ios.html) · [iOS privacy policy](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/privacy-policy.html)
+The iPhone keeps results on the device. Users can share the latest saved garden summary with a paired Apple Watch. iOS controls when background work and widgets can update. Automatic imports need Apple's expanded Screen Time access. For App Store customers, Apple requires an iPhone physically in the EU and an EU-region Apple Account. Switzerland is outside the EU, so the documented conditions do not allow this access there. App Review approval does not remove those conditions. [iPhone support](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/support-ios.html#limited-access) · [Apple's access requirements](https://developer.apple.com/documentation/familycontrols/authorizationstatus/approvedwithdataaccess) · [iOS privacy policy](https://zhaw-init-softwareengineering.github.io/digital-footprint-explorer/privacy-policy.html)
 
 ## Contributing
 

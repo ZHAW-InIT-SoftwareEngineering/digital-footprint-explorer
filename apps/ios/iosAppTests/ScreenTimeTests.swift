@@ -21,6 +21,7 @@
 import XCTest
 #if SCREEN_TIME_ENABLED
 import DeviceActivity
+import FamilyControls
 #endif
 @testable import DFE
 
@@ -271,13 +272,55 @@ final class ScreenTimeTests: XCTestCase {
             previouslyAuthorized: true, supportsDataAccess: true, enabled: false), .unavailable)
     }
 
-    // [24] If another app takes the expanded access, this app needs to show the lost connection
-    // honestly.
-    func testAnotherAppTakingDataAccessIsShownAsRevocation() {
-        XCTAssertEqual(ScreenTimeAuthorizationDecision.state(permission: .notDetermined,
-            previouslyAuthorized: true, supportsDataAccess: true, enabled: true), .revoked)
+    // [24] An unresolved launch value cannot prove that an earlier approval was removed.
+    func testUndeterminedAuthorizationDoesNotClaimRevocation() {
+        for previouslyAuthorized in [false, true] {
+            let state = ScreenTimeAuthorizationDecision.state(permission: .notDetermined,
+                previouslyAuthorized: previouslyAuthorized, supportsDataAccess: true, enabled: true)
+            XCTAssertEqual(state, .notRequested)
+            XCTAssertFalse(state.canImport)
+        }
+    }
+
+    func testDeniedAuthorizationStillDistinguishesEarlierApproval() {
         XCTAssertEqual(ScreenTimeAuthorizationDecision.state(permission: .denied,
             previouslyAuthorized: false, supportsDataAccess: true, enabled: true), .denied)
+        XCTAssertEqual(ScreenTimeAuthorizationDecision.state(permission: .denied,
+            previouslyAuthorized: true, supportsDataAccess: true, enabled: true), .revoked)
+    }
+
+    func testAccessFailuresStopImportDespiteEarlierExpandedApproval() {
+        var errors: [Error] = [ScreenTimeImportError.permissionRequired]
+        #if SCREEN_TIME_ENABLED
+        if #available(iOS 26.4, *) {
+            errors += [DeviceActivityData.Error.unauthorized, DeviceActivityData.Error.unavailable,
+                       FamilyControlsError.unauthorized, FamilyControlsError.unavailable]
+        }
+        #endif
+        for error in errors {
+            guard case .noAccess = ScreenTimeImportPolicy.failure(after: error, canImport: true) else {
+                return XCTFail("An access refusal must not be reported as a generic import error.")
+            }
+        }
+    }
+
+    func testMissingDataWaitsForRetryWhileLostAccessStopsImport() {
+        var errors: [Error] = [ScreenTimeImportError.noData, ScreenTimeImportError.incompleteData]
+        #if SCREEN_TIME_ENABLED
+        if #available(iOS 26.4, *) { errors.append(DeviceActivityData.Error.missingData) }
+        #endif
+        for error in errors {
+            guard case .pending = ScreenTimeImportPolicy.failure(after: error, canImport: true) else {
+                return XCTFail("Missing activity must stay pending while access is available.")
+            }
+            guard case .noAccess = ScreenTimeImportPolicy.failure(after: error, canImport: false) else {
+                return XCTFail("An update must stop if authorization is no longer available.")
+            }
+        }
+        guard case .error = ScreenTimeImportPolicy.failure(
+            after: ScreenTimeImportError.conflictingSelection, canImport: true) else {
+            return XCTFail("An unrelated setup error must not be labeled an access refusal.")
+        }
     }
 
     // [25] An exact selected app identity can still support matching when Apple does not return

@@ -106,6 +106,12 @@ struct ScreenTimeSettingsView: View {
                 Text(appLanguage.text(statusExplanation))
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
+                if service.state == .reportOnly {
+                    Text(appLanguage.text(ScreenTimeState.appStoreAccessConditions))
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("screen-time.accessConditions")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)

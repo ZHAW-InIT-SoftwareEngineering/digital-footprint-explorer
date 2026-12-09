@@ -4,7 +4,7 @@ Digital Footprint Explorer (DFE) is a research app from the Zurich University of
 
 | Android | iPhone |
 | --- | --- |
-| Available on [Google Play](https://play.google.com/store/apps/details?id=ch.zhaw.digitalfootprintexplorer). Includes a garden, daily statistics and a Home Screen widget. | In testing. Includes Today, History, small and medium Home Screen widgets, optional morning reminders and an optional Apple Watch companion. Choose English or Swiss Standard German in Settings. |
+| Available on [Google Play](https://play.google.com/store/apps/details?id=ch.zhaw.digitalfootprintexplorer). Includes a garden, daily statistics and a Home Screen widget. | Version 1.0 (9) was released on the [App Store](https://apps.apple.com/app/id6822352030) on 1 December 2026. It includes Today, History, Home Screen widgets, optional morning reminders and an Apple Watch companion, in English and Swiss Standard German. Automatic estimates require both an iPhone physically in the EU and an Apple Account with an EU billing country. Swiss accounts are outside Apple's published conditions. |
 | [Android setup and tests](apps/android/README.md) | [iOS and watchOS setup and tests](apps/ios/README.md) |
 
 ## Build and test

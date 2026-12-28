@@ -10,4 +10,5 @@
     <string name="study_upload_button">Daten jetzt hochladen</string>
     <string name="study_upload_failed">Die Daten konnten nicht hochgeladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.</string>
     <string name="study_upload_last">Letzter Upload: %1$s</string>
+    <string name="study_warmup_description">Du befindest dich derzeit in der Aufwärmphase der Studie. Schau in den kommenden Tagen wieder vorbei.</string>
 </resources>

@@ -10,4 +10,5 @@
     <string name="study_upload_button">Upload data now</string>
     <string name="study_upload_failed">The data could not be uploaded. Check your internet connection and try again.</string>
     <string name="study_upload_last">Last upload: %1$s</string>
+    <string name="study_warmup_description">You are currently in the study\'s warm-up phase. Please check back in the coming days.</string>
 </resources>

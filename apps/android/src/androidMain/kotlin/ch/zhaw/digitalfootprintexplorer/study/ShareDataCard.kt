@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,12 +56,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import ch.zhaw.digitalfootprintexplorer.R
+import ch.zhaw.digitalfootprintexplorer.ui.theme.Spacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * Box "Share Data" on the Info tab: shows the generated participant code (to enter in the questionnaires)
  * and a button for the manual upload, the backup for the automatic upload on the upload day.
+ * In survey mode a box above it says that the study is in its warm-up phase.
  */
 @Composable
 fun ShareDataCard() {
@@ -68,10 +71,42 @@ fun ShareDataCard() {
     val scope = rememberCoroutineScope()
 
     val code = remember { ParticipantCode.getOrCreate(context) }
+    val surveyMode by remember { Study.surveyMode(context) }.collectAsState()
     val uploadDate = remember { StudyRemoteConfig.uploadDate(context) }
     var lastUploadAt by remember { mutableStateOf(StudyUpload.lastUploadAt(context)) }
     var uploading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+
+    if (surveyMode) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer
+            ),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                ) {
+                    Text(
+
+                        text = stringResource(R.string.study_warmup_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Spacing.gutter))
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
